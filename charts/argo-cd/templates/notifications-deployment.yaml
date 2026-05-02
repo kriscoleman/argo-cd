@@ -1,0 +1,39 @@
+{{- if .Values.notifications.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "argo-cd.fullname" . }}-notifications-controller
+  labels:
+    {{- include "argo-cd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: notifications-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "argo-cd.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: notifications-controller
+  template:
+    metadata:
+      labels:
+        {{- include "argo-cd.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: notifications-controller
+    spec:
+      serviceAccountName: {{ include "argo-cd.serviceAccountName" . }}-notifications-controller
+      {{- include "argo-cd.imagePullSecrets" . | nindent 6 }}
+      securityContext:
+        {{- toYaml .Values.notifications.podSecurityContext | nindent 8 }}
+      containers:
+        - name: argocd-notifications-controller
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - /usr/local/bin/argocd-notifications
+          ports:
+            - name: metrics
+              containerPort: 9001
+              protocol: TCP
+          securityContext:
+            {{- toYaml .Values.notifications.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.notifications.resources | nindent 12 }}
+{{- end }}

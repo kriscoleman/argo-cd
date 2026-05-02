@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "argo-cd.fullname" . }}-application-controller
+  labels:
+    {{- include "argo-cd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: application-controller
+  annotations:
+    checksum/secret: {{ include (print $.Template.BasePath "/redis-secret.yaml") . | sha256sum }}
+spec:
+  replicas: {{ .Values.applicationController.replicas }}
+  serviceName: {{ include "argo-cd.fullname" . }}-application-controller
+  selector:
+    matchLabels:
+      {{- include "argo-cd.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: application-controller
+  template:
+    metadata:
+      labels:
+        {{- include "argo-cd.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: application-controller
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/redis-secret.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "argo-cd.serviceAccountName" . }}-application-controller
+      {{- include "argo-cd.imagePullSecrets" . | nindent 6 }}
+      securityContext:
+        {{- toYaml .Values.applicationController.podSecurityContext | nindent 8 }}
+      containers:
+        - name: argocd-application-controller
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - /usr/local/bin/argocd-application-controller
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "argo-cd.fullname" . }}-redis
+                  key: auth
+          ports:
+            - name: metrics
+              containerPort: 8082
+              protocol: TCP
+          securityContext:
+            {{- toYaml .Values.applicationController.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.applicationController.resources | nindent 12 }}

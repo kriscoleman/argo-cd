@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "argo-cd.fullname" . }}-repo-server
+  labels:
+    {{- include "argo-cd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: repo-server
+spec:
+  replicas: {{ .Values.repoServer.replicas }}
+  selector:
+    matchLabels:
+      {{- include "argo-cd.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: repo-server
+  template:
+    metadata:
+      labels:
+        {{- include "argo-cd.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: repo-server
+    spec:
+      serviceAccountName: {{ include "argo-cd.serviceAccountName" . }}-repo-server
+      {{- include "argo-cd.imagePullSecrets" . | nindent 6 }}
+      securityContext:
+        {{- toYaml .Values.repoServer.podSecurityContext | nindent 8 }}
+      containers:
+        - name: argocd-repo-server
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - /usr/local/bin/argocd-repo-server
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "argo-cd.fullname" . }}-redis
+                  key: auth
+          ports:
+            - name: server
+              containerPort: {{ .Values.repoServer.service.port }}
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: server
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: server
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            {{- toYaml .Values.repoServer.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.repoServer.resources | nindent 12 }}
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
