@@ -1,0 +1,166 @@
+# -- Replicated SDK metadata. These values are auto-populated by the
+# -- Replicated SDK at install time. No manual configuration needed.
+# -- See: https://docs.replicated.com/vendor/helm-install-values-schema
+global:
+  replicated:
+    customerName: ""
+    licenseID: ""
+    licenseType: ""
+    channelID: ""
+    channelName: ""
+    channelSequence: 0
+    releaseSequence: 0
+    releaseCreatedAt: ""
+    releaseNotes: ""
+    replicatedID: ""
+    appID: ""
+
+## Argo CD Helm Chart Values
+
+image:
+  repository: quay.io/argoproj/argocd
+  tag: "v3.5.0"
+  pullPolicy: IfNotPresent
+
+localRegistryPullSecret: ""
+
+## Argo CD Server
+server:
+  replicas: 1
+  service:
+    type: ClusterIP
+    port: 8080
+    httpsPort: 8443
+  ingress:
+    enabled: false
+    className: ""
+    host: ""
+    tls: false
+  resources: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 999
+  securityContext:
+    readOnlyRootFilesystem: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+  ## Extra args to pass to argocd-server
+  extraArgs: []
+  # - --insecure
+
+## Argo CD Repo Server
+repoServer:
+  replicas: 1
+  service:
+    port: 8081
+  resources: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 999
+  securityContext:
+    readOnlyRootFilesystem: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+## Argo CD Application Controller
+applicationController:
+  replicas: 1
+  resources: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 999
+  securityContext:
+    readOnlyRootFilesystem: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+## Argo CD ApplicationSet Controller
+applicationSetController:
+  enabled: true
+  replicas: 1
+  service:
+    port: 7000
+  resources: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 999
+  securityContext:
+    readOnlyRootFilesystem: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+## Argo CD Notifications Controller
+notifications:
+  enabled: true
+  resources: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 999
+  securityContext:
+    readOnlyRootFilesystem: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+## Argo CD Commit Server
+commitServer:
+  enabled: false
+  replicas: 1
+  service:
+    port: 8086
+  resources: {}
+
+## Dex (SSO)
+dex:
+  enabled: true
+  image:
+    repository: ghcr.io/dexidp/dex
+    tag: "v2.45.0"
+    pullPolicy: IfNotPresent
+  service:
+    port: 5556
+    grpcPort: 5557
+  resources: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 999
+  securityContext:
+    readOnlyRootFilesystem: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+## Redis
+redis:
+  image:
+    repository: redis
+    tag: "8.2.3-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    port: 6379
+  resources: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 1000
+  securityContext:
+    readOnlyRootFilesystem: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+## Redis password
+redisPassword: ""
+
+## ServiceAccount
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+## RBAC
+rbac:
+  create: true

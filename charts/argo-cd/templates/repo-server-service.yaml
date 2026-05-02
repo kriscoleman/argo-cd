@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "argo-cd.fullname" . }}-repo-server
+  labels:
+    {{- include "argo-cd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: repo-server
+spec:
+  type: ClusterIP
+  ports:
+    - name: server
+      port: {{ .Values.repoServer.service.port }}
+      targetPort: server
+      protocol: TCP
+  selector:
+    {{- include "argo-cd.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: repo-server

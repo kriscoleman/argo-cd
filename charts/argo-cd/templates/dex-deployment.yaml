@@ -1,0 +1,63 @@
+{{- if .Values.dex.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "argo-cd.fullname" . }}-dex-server
+  labels:
+    {{- include "argo-cd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dex-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "argo-cd.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: dex-server
+  template:
+    metadata:
+      labels:
+        {{- include "argo-cd.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: dex-server
+    spec:
+      serviceAccountName: {{ include "argo-cd.serviceAccountName" . }}-dex-server
+      {{- include "argo-cd.imagePullSecrets" . | nindent 6 }}
+      securityContext:
+        {{- toYaml .Values.dex.podSecurityContext | nindent 8 }}
+      initContainers:
+        - name: copyutil
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [/bin/cp, -n, /usr/local/bin/argocd, /shared/argocd-dex]
+          securityContext:
+            {{- toYaml .Values.dex.securityContext | nindent 12 }}
+          volumeMounts:
+            - mountPath: /shared
+              name: static-files
+            - mountPath: /tmp
+              name: dexconfig
+      containers:
+        - name: dex
+          image: "{{ .Values.dex.image.repository }}:{{ .Values.dex.image.tag }}"
+          imagePullPolicy: {{ .Values.dex.image.pullPolicy }}
+          command: [/shared/argocd-dex, rundex]
+          ports:
+            - name: http
+              containerPort: {{ .Values.dex.service.port }}
+              protocol: TCP
+            - name: grpc
+              containerPort: {{ .Values.dex.service.grpcPort }}
+              protocol: TCP
+          securityContext:
+            {{- toYaml .Values.dex.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.dex.resources | nindent 12 }}
+          volumeMounts:
+            - mountPath: /shared
+              name: static-files
+            - mountPath: /tmp
+              name: dexconfig
+      volumes:
+        - name: static-files
+          emptyDir: {}
+        - name: dexconfig
+          emptyDir: {}
+{{- end }}
